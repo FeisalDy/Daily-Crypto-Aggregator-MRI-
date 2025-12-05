@@ -1,0 +1,27 @@
+name = "daily-aggregator"
+main = "src/index.ts"
+compatibility_date = "2025-12-05"
+
+# D1 binding
+[[d1_databases]]
+binding = "MY_D1"
+database_name = "daily_reports_db"
+database_id = "2506d05c-7689-4170-9f53-7aa77fc94bd7"
+
+[triggers]
+crons = ["10 0 * * *"]  # 00:10 UTC daily → 07:10 GMT+7
+
+[observability]
+enabled = false
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+persist = true
+invocation_logs = true
+
+[observability.traces]
+enabled = false
+persist = true
+head_sampling_rate = 1

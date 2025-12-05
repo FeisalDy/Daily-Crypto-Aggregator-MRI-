@@ -1,0 +1,31 @@
+
+# Node / Wrangler
+node_modules/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+dist/
+build/
+
+# Wrangler cache / local files
+.wrangler/
+.local/
+
+# Environment secrets
+.env
+.env.*  # any environment files
+*.secret
+secrets.json
+.dev.vars
+
+# D1 database files (if local testing)
+*.sqlite
+*.db
+
+# VS Code / editors
+.vscode/
+.idea/
+.DS_Store
+
+# Logs
+*.log
