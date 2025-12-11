@@ -62,7 +62,7 @@ function computeMetrics(
   rhodlChange: RhodlChange,
   netflow7d: Netflow7dChange
 ): Metrics {
-  let points = 0;
+  let points = 50;
   let regime: Regime;
 
   // Funding Rate
@@ -150,6 +150,58 @@ export default {
       return new Response(JSON.stringify({ error: "no reports yet" }), {
         status: 404,
       });
+    }
+
+    if (url.pathname === "/admin/recalculate" && request.method === "POST") {
+      try {
+        // Get all OK reports
+        const rows = await env.MY_D1.prepare(
+          `SELECT run_date, created_at, report_json FROM reports WHERE status = 'ok'`
+        ).all<ReportRow>();
+
+        let updated = 0;
+
+        if (rows.results?.length) {
+          for (const row of rows.results) {
+            try {
+              const oldData = JSON.parse(row.report_json);
+
+              // Re-run computeMetrics with the original values
+              const recalculated = computeMetrics(
+                oldData.fearAndGreed,
+                oldData.btcFunding,
+                oldData.nupl,
+                oldData.rhodlChange,
+                oldData.netflow7d
+              );
+
+              // Update the row
+              await env.MY_D1.prepare(
+                `UPDATE reports SET report_json = ? WHERE run_date = ?`
+              )
+                .bind(JSON.stringify(recalculated), row.run_date)
+                .run();
+
+              updated++;
+            } catch (parseError) {
+              console.error(
+                `Failed to recalculate for ${row.run_date}:`,
+                parseError
+              );
+            }
+          }
+        }
+
+        return new Response(JSON.stringify({ updated }), {
+          headers: { "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        console.error("Recalculation failed:", err);
+        return new Response(JSON.stringify({ error: "recalculation failed" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
     }
 
     return new Response("Not Found", { status: 404 });
